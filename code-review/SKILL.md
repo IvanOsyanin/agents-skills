@@ -44,7 +44,7 @@ If git is unavailable or the user pasted a diff, review the provided material di
 3. **Review functional correctness and risks.** Trace expected behavior, boundary cases, and failure paths using Functional Correctness and Risk Checks. Start with the highest-risk affected paths.
 4. **Review design and complexity.** Evaluate SOLID, DRY, and KISS in the context of the affected behavior and repository conventions. Report concrete consequences, not principle violations alone.
 5. **Validate conclusions.** Inspect relevant tests, check hypotheses against code, and run minimal useful verification when practical (see Verification). Separate proven defects from assumptions and unanswered questions.
-6. **Report.** Present confirmed findings first, sorted by severity, then open questions and verification limitations. State coverage limits for large diffs.
+6. **Report.** Before finalizing, perform a separate SOLID/DRY/KISS pass over every in-scope changed subsystem and affected layer (see Pre-response Design Gate). Classify each design candidate as a confirmed finding, an open question, or not reportable. Include confirmed design findings in the same severity-sorted findings list as functional defects. Reconcile candidates with the latest review scope. Do not invent a finding merely to show checklist coverage. Briefly report design coverage and state explicitly if any in-scope subsystem did not receive this pass.
 
 These are logical passes, not rigidly isolated phases. Read tests and run checks whenever they help validate a hypothesis. If design analysis exposes a behavioral defect, return to the affected functional scenario. Consider all applicable areas, but do not manufacture findings or list every inapplicable checklist item in the report.
 
@@ -57,6 +57,26 @@ git diff --stat <base>...HEAD
 git diff --unified=80 <base>...HEAD -- <files>
 git diff --check <base>...HEAD
 ```
+
+## Pre-response Design Gate
+
+This gate is mandatory before sending the final review, including when no functional findings remain. Ensure a distinct design pass has been completed for every in-scope changed subsystem and affected layer; an already completed pass need not be repeated unless scope or evidence changes.
+
+For each subsystem/layer, examine:
+
+- **SOLID:** dependencies, responsibility boundaries, and applicable implementation/interface contracts.
+- **DRY:** duplicated business rules or knowledge that must change together.
+- **KISS:** the complexity of new or changed mechanisms, including unnecessary indirection, modes, and generalization.
+
+Assess concrete consequences using Design Principles, not just principle names. Classify every identified design candidate:
+
+- **Confirmed consequence:** include it in the common findings list with ordinary impact-based severity. If it is the cause of a functional defect, explain both in one finding rather than duplicating them.
+- **Unproven risk:** put it in Open questions with the potential consequence and the evidence needed to resolve it. A broad hypothetical concern without a concrete code-based scenario does not qualify.
+- **Style preference or no concrete risk:** do not report it as a finding or open question. Optional improvements remain subject to the explicit-request rule in Review Order and Severity.
+
+Before sending, reconcile the candidate list and coverage with the user's latest scope. If the user excludes frontend, for example, reassess backend candidates and cross-layer assumptions rather than merely deleting the frontend finding. Do not infer that an in-scope risk disappeared because a related layer is excluded; explain any resulting evidence limitation without reviewing the excluded layer against the user's instruction.
+
+The final response must briefly state which subsystems/layers received the design pass, the concrete design concerns checked, and what remains unreviewed and why. For a material architectural candidate already raised in the discussion, briefly explain its disposition if it is not a finding (for example, unresolved and moved to Open questions, or ruled out by a specific contract). Do not expose a ledger of every discarded preference or claim coverage that was not performed.
 
 ## Scope for Large Diffs
 
@@ -322,6 +342,7 @@ Return confirmed findings first, sorted by severity (highest first). Then add:
 
 - **What looks good** (Russian: **Что сделано хорошо**) — 1–3 concrete positives when they exist; omit this section if nothing meaningful merits praise.
 - **Open questions** (Russian: **Открытые вопросы**) — unresolved risks, their potential consequences, and what evidence or answer would resolve them; keep these separate from confirmed findings
+- **Design review coverage** (Russian: **Проверка архитектуры**) — briefly identify the subsystems/layers checked for SOLID/DRY/KISS and the concrete concerns examined; disclose any omitted in-scope pass and why. Explain the disposition of material architectural candidates already raised in the discussion when they do not appear as findings. Follow Pre-response Design Gate; do not list discarded style preferences.
 - Verification performed
 - Tests not run or residual risk
 - Scope note for large diffs (what was deep-reviewed vs spot-checked)
