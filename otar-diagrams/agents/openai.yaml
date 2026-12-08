@@ -1,4 +1,0 @@
-interface:
-  display_name: "OTAR Information and Functional Diagrams"
-  short_description: "Diagrams from code in Gazprombank OTAR notation"
-  default_prompt: "Use $otar-diagrams to create OTAR information and functional diagrams from the current code."
