@@ -100,6 +100,12 @@ Review order, risk coverage, and finding severity are separate concerns:
 
 Report design and maintainability issues only when they create a concrete correctness, security, operational, maintenance, or testability risk. Do not report style-only preferences or speculative refactoring opportunities. Include optional improvements only when requested, in a separate section rather than as defects.
 
+## Change Summary
+
+For a reviewable-sized diff, briefly describe the purpose and main behavioral or architectural changes in the reviewed branch before listing findings. Keep this summary as context for the findings, not as a substitute for review.
+
+If the diff is too large to summarize reliably—such as when reviewing a new project—omit the summary or state only the high-level scope and explain the limitation.
+
 ## Functional Correctness and Risk Checks
 
 Review the affected scenario from input to result, not only the edited statements. Apply the checks relevant to the change:
@@ -338,7 +344,7 @@ English equivalent section titles: **Problematic code**, **What is wrong**, **Li
 
 ## Final Response
 
-Return confirmed findings first, sorted by severity (highest first). Then add:
+When applicable, start with the **Change summary** (Russian: **Суть изменений**) before the confirmed findings. Return confirmed findings sorted by severity (highest first). Then add:
 
 - **What looks good** (Russian: **Что сделано хорошо**) — 1–3 concrete positives when they exist; omit this section if nothing meaningful merits praise.
 - **Open questions** (Russian: **Открытые вопросы**) — unresolved risks, their potential consequences, and what evidence or answer would resolve them; keep these separate from confirmed findings
