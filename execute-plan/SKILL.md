@@ -34,7 +34,14 @@ Plans follow `task-planning`: a compact file, or a directory with a human `READM
    - what changed;
    - why the change is needed;
    - check results and known limitations;
-   - any small technical corrections to the current or later unfinished plan stages, why they were needed, and which sections changed; record the updated plan version before approval.
+   - any small technical corrections to the current or later unfinished plan stages, why they were needed, and which sections changed; record the updated plan version before approval;
+   - exactly one `plan_followup` value for the Orchestrator (do not leave it implicit):
+     - `continue` — later stages still apply as written;
+     - `minor_edits` — you already patched later unfinished stages without changing meaning;
+     - `needs_planner` — later stages or planned code no longer match reality; do not start the next stage; state the gap in facts, not a rewritten plan;
+     - `needs_user` — a user decision, secret, or extra approval is required.
+
+   Small technical corrections stay with Executor. Material drift in later stages is `needs_planner`, not a silent rewrite and not the Orchestrator's job to diagnose from the plan body.
 
    In direct ordinary mode, show the report to the user and stop for approval. When called by the Orchestrator as a subagent, return the report to the parent and end the invocation: do not address the user, wait for a response, or commit without the parent's verbatim user authorization. In batch mode, do not pause between stages or treat a report as approval; after checking and separately committing the current stage, return a complete report of checks, commit, and plan update to the Orchestrator.
 
