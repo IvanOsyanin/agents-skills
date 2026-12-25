@@ -27,14 +27,26 @@ Check for these problems even when the code names no pattern. When a pattern imp
 - **State:** commands disagree on legal transitions. Start with one transition table; use handlers when behavior varies by state.
 - **Adapter:** callers repeatedly translate SDK payloads or failures. Translate once at the boundary into a caller-owned contract.
 - **Factory:** several callers pair clients, credentials and options. Centralize valid combinations in one construction function.
+- **Builder:** callers assemble objects in multiple steps with interdependent options. Validate combinations at build time; prefer named arguments for simple defaults.
+- **Facade:** clients repeat the same sequence of subsystem calls. Expose one use-case operation while preserving failure details callers need.
 - **Decorator:** implementations repeat tracing or metrics around a shared operation. Wrap once, preserving errors and cancellation.
 - **Chain of Responsibility:** entry points combine overlapping checks with inconsistent stop rules. Compose ordered handlers; keep a fixed sequence direct.
+- **Observer:** a producer knows every independent subscriber. Publish a notification with explicit failure semantics; keep required ordered steps visible.
+- **Command:** operations need queuing, replay or audit. Capture the request and its identity separately from the handler; check replay safety.
+- **Template Method:** related implementations duplicate a fixed algorithm with varying steps. Centralize ordering and expose only those steps; prefer callbacks if inheritance adds no value.
+- **Specification:** the same eligibility predicates recur in different combinations. Compose named rules and check that query and in-memory interpretations agree.
+- **Value Object:** primitives carry repeated validation, units or equality rules. Enforce invariants at construction and compare by value.
 - **Repository:** persistence details spread through business rules. Isolate domain-specific reads and writes; avoid duplicating an adequate ORM API.
+- **Unit of Work:** related writes commit separately despite a shared invariant. Use one local commit and rollback boundary, reusing the ORM session where possible.
+- **Optimistic Locking:** concurrent read-modify-write operations can overwrite changes. Check the expected version atomically on write and handle conflicts explicitly.
+- **Cache-Aside:** repeated expensive reads tolerate bounded staleness. Load on misses; check expiry, invalidation after commit and stale refills racing with writes.
+- **Circuit Breaker:** a failing dependency exhausts caller resources. Bound call duration, fail fast during outages and limit recovery probes.
+- **Retry with Backoff:** transient failures warrant safe retries. Limit attempts within a deadline, add jitter and avoid multiplying retries across layers.
 - **SAGA:** independent commits can leave a business operation partially complete.
 - **Transactional Outbox:** a database change and a required event can succeed separately.
 - **Idempotent Consumer:** a retry or redelivery can repeat a business effect.
 
-For any of the last three signals, read [Distributed operations](references/distributed.md) before deciding how to handle failure. Check all matching signals; one mechanism need not cover the others.
+For SAGA, Transactional Outbox or Idempotent Consumer signals, read [Distributed operations](references/distributed.md) before deciding how to handle failure. Check all matching signals; one mechanism need not cover the others.
 
 ## Twelve-Factor screen
 
