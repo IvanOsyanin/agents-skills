@@ -34,8 +34,8 @@ If the base branch is not specified, infer it from local git context and state t
 1. **Context.** Inspect repository status, identify the target and base, and read project instructions such as `AGENTS.md`, `.cursor/rules`, `.ai`, or other repo agent docs before judging code. Note requirements and limits of the supplied material.
 2. **Impact.** Read the diff and surrounding code. Identify changed behavior, contracts, callers, consumers, persisted data, and side effects. Follow affected paths beyond the changed lines when the consequence depends on them.
 3. **Functional review.** Trace the scenario from input to result, starting with the highest-risk paths (see Functional Correctness and Scope for Large Diffs).
-4. **Design pass.** Apply Design Principles and the Pre-response Design Gate to every in-scope subsystem and affected layer.
-5. **Twelve-factor pass.** When the diff touches build, config, processes, logging, or operations, check the implicated factors.
+4. **Design pass.** Load `software-design` (fallback: read [the sibling skill](../software-design/SKILL.md) relative to this file). Independently apply its checks to every in-scope subsystem and affected layer, even for approved designs. Disclose unavailable guidance as a coverage limit.
+5. **Twelve-factor pass.** Screen all twelve factors for applicability, then verify each affected one against the changed behavior and deployment evidence.
 6. **Validate.** Compare risks with tests and run a minimal useful check when practical (see Verification). Separate proven defects from assumptions.
 7. **Report.** Run the design gate, then write Final Response. The gate is mandatory even when no functional findings remain.
 
@@ -53,7 +53,7 @@ git diff --check <base>...HEAD
 
 ## Pre-response Design Gate
 
-Before sending, classify every design candidate for each in-scope subsystem. Repeat a pass only if scope or evidence changed.
+Before sending, check that each in-scope subsystem was examined separately for SRP, OCP, LSP, ISP, DIP, DRY, KISS and pattern opportunities. Complete missed checks or disclose the limit. Classify each candidate below. Combine overlapping diagnoses of the same cause into one item.
 
 - **Finding:** a current failure of correctness, security, operations, or testability. Use Finding Header severity. If the design causes a functional defect, one finding explains both.
 - **Recommendation:** the evidence bar in Design Principles is met, current behavior holds, and the cost is the next change (repeated edits, drift, or an abstraction that serves one case). Put it in Design recommendations even when the user did not ask for a refactor. Do not promote it to a severity finding.
@@ -86,6 +86,7 @@ Apply the checks the change can actually break:
 - **State and data integrity:** invariants, allowed transitions, schema consistency, and data preservation across migrations or transformations.
 - **Failure handling:** exceptions, timeouts, cancellation, and partial success. Check cleanup, rollback or compensation, and error propagation.
 - **Concurrency and retries:** races, atomicity, transaction boundaries, duplicate side effects, idempotency, and retry behavior.
+- **Distributed operations:** follow the `software-design` signals for SAGA, Transactional Outbox and Idempotent Consumer even if the code names none of them.
 - **Security and privacy:** authentication, authorization at affected entry points, tenant or user isolation, untrusted input, and exposure of secrets or PII.
 - **Compatibility:** callers and consumers, API and serialization contracts, stored formats, and rolling deploys or migrations.
 - **Operations and resources:** configuration assumptions, resource lifecycle, unbounded work, and material performance regressions. Failures should be diagnosable without leaking sensitive data.
@@ -96,49 +97,17 @@ A checklist item is a prompt for investigation, not proof of a defect. Use repos
 
 Judge problems the change introduces or worsens. Every finding and recommendation needs specific code, the mechanism, a realistic consequence, and a minimal fix. A consequence is a current failure or a concrete cost on the next change of that code. A principle or pattern name is not evidence. Do not propose a broad redesign when a local correction is enough, and do not drop a recommendation that meets this bar because it is not a merge blocker.
 
-Stay silent when duplication is justified, the abstraction pays for itself, or a pattern would only add structure. Speak when a case below is visible in the diff.
+Use the change itself as a worked example: which edits had to move together, which contract changed, and what could be removed? Finding duplication or a dependency does not complete the pass.
 
-**SOLID**
-
-- **SRP:** independent reasons to change are coupled, so editing one can break the other.
-- **OCP:** extending behavior takes repeated risky edits in unrelated places, and a small extension point would remove that risk.
-- **LSP:** an implementation breaks caller expectations about preconditions, results, or errors.
-- **ISP:** a consumer must depend on operations it does not use, or an implementation supplies dummy behavior.
-- **DIP:** a business rule is tied to infrastructure so it cannot be tested or swapped on its own.
-
-**DRY.** The same business rule, validation, mapping, or orchestration now exists in more than one place that must stay in sync, and the change touches one of them. Drift between copies counts. Do not merge code that looks similar but differs in business meaning, boundary shape (DTO vs ORM), test fixtures, or trivial one-liners.
-
-**KISS.** A new layer, mode, flag, or generic mechanism serves one current scenario and obscures it, or a SOLID/DRY abstraction hides behavior. Required complexity is fine. Simplicity is not the fewest lines.
-
-**Patterns.** Name a pattern only when the diff already shows the problem and a small use of it helps:
-
-- Diverging type or mode switches — polymorphism or Strategy.
-- Business logic bound to one SDK, client, or storage API so a test or a replacement is blocked — a narrow port or adapter at that boundary.
-- A multi-step flow whose order and failure handling are scattered — make the sequence explicit.
-- The change bypasses an existing project pattern, so the same job has two paths.
-
-Do not recommend a catalog pattern, or a new type, interface, or package, when a local simplification is enough.
+When a pattern removes a demonstrated cost better than a simpler alternative, explicitly recommend it in the finding's fix or a design recommendation. Name the pattern, map its roles to actual symbols, and explain the trade-off. Example: “OCP / Strategy — register `quote` and `refund` together by carrier. Adding a carrier then changes one entry instead of two switches, at the cost of one lookup.” Skip patterns that only add indirection.
 
 **Recommendation format.** No severity marker. Title like **DRY — duplicated refund rule**. Principle and pattern names stay in Latin letters. Then the citation for this environment, then one paragraph: what is strained, what the next change gets wrong, and the smallest fix.
 
 ## Twelve-Factor Check
 
-Check only factors the diff implicates. A confirmed operational consequence is a finding and names the factor. A missing deploy fact is an open question.
+Consider factors 1–12 in order, including effects of application code such as local state or shutdown handling. For each, distinguish unaffected, checked without a confirmed violation, confirmed violation, and insufficient evidence. A signal below starts investigation; verify the changed path and its operational consequence before filing a finding. Put concrete unresolved risks in Open questions and missing access in verification limits.
 
-In **Проверка по 12 факторам** (English: **Twelve-factor check**), write one line per implicated factor: satisfied, finding number, or open question. If none apply, say in one sentence that the change does not touch build, config, processes, or operations. Do not list all twelve.
-
-1. **Codebase** — one codebase, many deploys. Flag a second divergent copy of the app, or an environment-specific fork of logic that should be config.
-2. **Dependencies** — declare and isolate dependencies. Flag an undeclared runtime or tool, or a copy that can drift from the declared dependency.
-3. **Config** — deploy-varying config lives in the environment. Flag committed secrets, credentials, hostnames, or other environment-specific values. Leave non-secret defaults the project already treats as code.
-4. **Backing services** — databases, queues, caches, and external APIs are attached resources. Flag a hardcoded location or credential, or a local-only resource production cannot attach the same way.
-5. **Build, release, run** — keep the stages separate. Flag runtime code that builds assets, mutates its own deploy, or depends on a step missing from the release artifact.
-6. **Processes** — processes are stateless. Flag process-local state that must survive restart or be shared across instances, such as in-memory sessions or local disk as the system of record, unless the repo already accepts that.
-7. **Port binding** — a service exports itself by binding a port. Flag a new network service that assumes a fixed machine layout. Skip libraries, CLIs, and jobs that are not services.
-8. **Concurrency** — scale out by adding processes. Flag a load-bearing path that can scale only by enlarging one process, such as unbounded in-process work or a singleton worker with no horizontal path.
-9. **Disposability** — fast start, graceful stop. Flag a new long-running worker or server that drops in-flight work on shutdown, or startup that needs manual steps, when that path is in the diff.
-10. **Dev/prod parity** — keep environments similar. Flag a behavior branch that exists only outside production, or a substituted backing service the change does not keep compatible.
-11. **Logs** — logs are an event stream on stdout or stderr. Flag a logger that writes only to a local file, swallows operational failures, or writes secrets.
-12. **Admin processes** — one-off admin tasks run in the same release, with the same config and dependencies. Flag a migration, repair, or management command on a different config or dependency set, or a manual procedure that will drift from the app.
+In **Проверка по 12 факторам** (English: **Twelve-factor check**), list only confirmed violations in factor order: `11. Logs — <consequence> → #<finding>`. Reference the same finding for a shared cause. If none are confirmed, write only “В рамках изменений подтверждённых нарушений не выявлено.” / “No confirmed violations in scope.” If the pass could not run, state that and why instead.
 
 ## Verification
 
@@ -276,8 +245,8 @@ Russian section titles: `Проблемный участок кода`, `Что 
 3. **Рекомендации по проектированию** / **Design recommendations** — items that meet the evidence bar and are not defects. Omit the section when there are none.
 4. **Что сделано хорошо** / **What looks good** — 1–3 concrete positives, or omit.
 5. **Открытые вопросы** / **Open questions**.
-6. **Проверка архитектуры** / **Design review coverage** — subsystems that received the design pass, the concerns examined, and any omitted in-scope pass with the reason. If a material candidate from the discussion is neither a finding nor a recommendation, say how it was classified. Coverage does not replace recommendations. Do not list discarded style preferences or claim a pass that did not happen.
-7. **Проверка по 12 факторам** / **Twelve-factor check**.
+6. **Проверка архитектуры** / **Design review coverage** — briefly group applicable checks by subsystem and name the code or contract examined (e.g. “LSP, ISP — read-only provider against the shared repository contract”). Identify any skipped in-scope checks and why. Explain the classification of material candidates raised by the user. Coverage does not replace recommendations.
+7. **Проверка по 12 факторам** / **Twelve-factor check** — confirmed violations only, or the summary specified above.
 8. Verification performed, checks skipped, and residual risk.
 9. On a large diff, what was deep-reviewed and what was spot-checked.
 

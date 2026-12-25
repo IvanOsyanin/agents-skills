@@ -28,6 +28,8 @@ Plans follow `task-planning`: a compact file, or a directory with a human `READM
 
 1. Read the overview and the current stage as specified in Plan layout. Inspect Git status. Preserve unrelated user changes. Do not load every future stage file's full diffs unless needed to apply an allowed correction.
 
+   For stages affecting design, behavior or deployment, load `software-design` (fallback: read [the sibling skill](../software-design/SKILL.md) relative to this file). Check the approved design against actual contracts and failure paths before editing; verify the implementation against those invariants in step 2. Disclose missing guidance. If a material conflict requires an architectural change, stop and report it under the current mode; do not redesign the stage independently.
+
 2. Perform only the current stage and run its relevant checks. Do not call the stage complete if a check fails; state clearly if a check cannot be run or reports a problem.
 
 3. Prepare a concise report for the current stage:

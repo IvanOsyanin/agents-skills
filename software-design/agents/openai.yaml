@@ -1,0 +1,4 @@
+interface:
+  display_name: "Software Design"
+  short_description: "Evaluate design choices, trade-offs and failure recovery"
+  default_prompt: "Use $software-design to evaluate the proposed design against project constraints and compare the simplest viable alternatives."

@@ -104,7 +104,7 @@ After approval, Executor may make small technical updates to the current and lat
 
 ## Design Method
 
-Apply DRY, KISS, and SOLID where they genuinely help the task; do not add abstractions or refactoring merely to satisfy a principle. If formal SOLID compliance adds complexity without meaningful benefit, prefer KISS while preserving correctness and supportability. Put the chosen patterns and principles in the human overview as specified above; do not hide them only inside a stage.
+Before choosing a design or drafting stages, load `software-design` (fallback: read [the sibling skill](../software-design/SKILL.md) relative to this file). Apply its checks to the proposed flow, including failure paths. Compare viable alternatives and record chosen patterns, trade-offs and invariants in the human overview. Turn material failure scenarios into stage-level tests or checks. If shared guidance is unavailable, disclose the gap.
 
 ## Final Checks
 
