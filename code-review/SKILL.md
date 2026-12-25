@@ -29,6 +29,22 @@ Determine the review target from the user request:
 
 If the base branch is not specified, infer it from local git context and state the assumption when inference is uncertain. If git is unavailable or the user pasted a diff, review that material. Do not wait for a checkout.
 
+## GitLab and GitHub draft reviews
+
+Choose by **the target the user asked to review**, not by the presence of a Git remote. The only entry point is [`scripts/main.py`](scripts/main.py), resolved relative to this skill's directory (not the checkout being reviewed). Its module docstring documents commands and the findings file. Use Python 3.10+ and local authentication via `glab` or `gh` for the target host; never ask for a token in chat.
+
+| Situation | What to run |
+| --- | --- |
+| Working tree, local branch, commit or pasted diff; no specific remote MR/PR is the review target | Nothing. Report in chat; do not find a remote target or offer export on your own. |
+| Specific GitLab MR or GitHub PR, explicitly identified in the request | Before reading the diff for review, run read-only `snapshot` with the resolved MR/PR URL if authenticated access is available. Review that version. If a verified snapshot cannot be obtained, report in chat without offering drafts. |
+| Full chat report delivered for that verified remote version, with exportable findings | Ask: “Оставить замечания в чате или подготовить черновики в <MR/PR>? Если подготовить — все или какие номера?” Do not run another command unless the user opts in. |
+| User opts in and selects findings | Write only those findings to a temporary UTF-8 JSON file outside the checkout, with the exact URL and unchanged snapshot. Run read-only `preview` with `--findings FILE`. Show which would be inline and which would be general, then ask whether to create that exact batch. |
+| User explicitly confirms the previewed batch and target | Run `create` using the same URL and findings file as `preview`. Report what was created. Never publish, submit or approve a review. |
+
+Silence, a review request, or a request to preview is not permission to create drafts. If the selection changes, preview it again. If `snapshot`, `preview` or `create` indicates that the diff changed, do not reuse old anchors: review the new version before offering export again. If the user later asks to export a local review, obtain the specific MR/PR first and verify the findings against its actual remote diff before previewing.
+
+Do not retry ambiguous writes automatically. If a GitLab batch stops partway, report the IDs already created and check existing drafts before retrying. If GitHub reports an existing pending review, leave it untouched and direct the user to the PR.
+
 ## Workflow
 
 1. **Context.** Inspect repository status, identify the target and base, and read project instructions such as `AGENTS.md`, `.cursor/rules`, `.ai`, or other repo agent docs before judging code. Note requirements and limits of the supplied material.
