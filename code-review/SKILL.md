@@ -29,21 +29,34 @@ Determine the review target from the user request:
 
 If the base branch is not specified, infer it from local git context and state the assumption when inference is uncertain. If git is unavailable or the user pasted a diff, review that material. Do not wait for a checkout.
 
-## GitLab and GitHub draft reviews
+## GitLab draft reviews
 
-Choose by **the target the user asked to review**, not by the presence of a Git remote. The only entry point is [`scripts/main.py`](scripts/main.py), resolved relative to this skill's directory (not the checkout being reviewed). Its module docstring documents commands and the findings file. Use Python 3.10+ and local authentication via `glab` or `gh` for the target host; never ask for a token in chat.
+Export exists only for a GitLab merge request on `gitlab.proback.ru`. Use locally authenticated `glab`. Never ask for a token in chat. Create pending drafts; never publish, submit, approve, or run `glab mr note draft publish` or `glab mr note create`.
 
-| Situation | What to run |
+Choose by **the target the user asked to review**, not by the presence of a Git remote. Resolve the project URL and MR IID from the HTTPS MR link (`https://gitlab.proback.ru/<group>/<project>/-/merge_requests/<iid>`). Pass `-R` with that project URL.
+
+| Situation | What to do |
 | --- | --- |
-| Working tree, local branch, commit or pasted diff; no specific remote MR/PR is the review target | Nothing. Report in chat; do not find a remote target or offer export on your own. |
-| Specific GitLab MR or GitHub PR, explicitly identified in the request | Before reading the diff for review, run read-only `snapshot` with the resolved MR/PR URL if authenticated access is available. Review that version. If a verified snapshot cannot be obtained, report in chat without offering drafts. |
-| Full chat report delivered for that verified remote version, with exportable findings | Ask: “Оставить замечания в чате или подготовить черновики в <MR/PR>? Если подготовить — все или какие номера?” Do not run another command unless the user opts in. |
-| User opts in and selects findings | Write only those findings to a temporary UTF-8 JSON file outside the checkout, with the exact URL and unchanged snapshot. Run read-only `preview` with `--findings FILE`. Show which would be inline and which would be general, then ask whether to create that exact batch. |
-| User explicitly confirms the previewed batch and target | Run `create` using the same URL and findings file as `preview`. Report what was created. Never publish, submit or approve a review. |
+| Working tree, local branch, commit or pasted diff; no specific remote MR is the review target | Nothing. Report in chat; do not find a remote MR or offer drafts on your own. |
+| Specific GitLab MR, explicitly identified in the request | If `glab` can read the MR, record `sha` from `glab mr view <iid> -R <project-url> -F json` and review `glab mr diff <iid> -R <project-url> --raw --color=never`. If access fails, report in chat without offering drafts. |
+| Full chat report delivered for that MR version, with findings | Ask: “Оставить замечания в чате или подготовить черновики в MR !<iid>? Если подготовить — все или какие номера?” Do not create drafts unless the user opts in. |
+| User opts in and selects findings | Re-read the MR `sha`. If it changed, review the new version before offering drafts again. Show which selected findings will be inline and which will be general, then ask whether to create that exact batch. |
+| User explicitly confirms the batch and MR | Create one draft per selected finding. Report the returned draft IDs. The user submits the review in GitLab. |
 
-Silence, a review request, or a request to preview is not permission to create drafts. If the selection changes, preview it again. If `snapshot`, `preview` or `create` indicates that the diff changed, do not reuse old anchors: review the new version before offering export again. If the user later asks to export a local review, obtain the specific MR/PR first and verify the findings against its actual remote diff before previewing.
+Silence or a review request is not permission to create drafts. If the selection changes, show the inline/general split again. If the user later asks to export a local review, obtain the specific MR first and verify the findings against its current remote diff.
 
-Do not retry ambiguous writes automatically. If a GitLab batch stops partway, report the IDs already created and check existing drafts before retrying. If GitHub reports an existing pending review, leave it untouched and direct the user to the PR.
+Place an inline draft on the reviewed line: `--file <path> --line <n>` for the new side, `--file <path> --old-line <n>` for a removed line. Use a general draft when the finding is not about one diff line. Write each draft body to a temporary UTF-8 file outside the checkout and pass it on stdin. Do not start a line with `/`.
+
+The chat report keeps **Проблемный участок кода**. A GitLab draft omits that section and the code citation: GitLab already highlights the attached line. Keep the numbered severity header and the remaining sections. For a general draft, put `path:line` in the first sentence so the location is not lost.
+
+```bash
+glab mr note draft create <iid> -R <project-url> --file <path> --line <n> < finding.md
+glab mr note draft create <iid> -R <project-url> --file <path> --old-line <n> < finding.md
+glab mr note draft create <iid> -R <project-url> < finding.md
+glab mr note draft list <iid> -R <project-url>
+```
+
+Do not retry ambiguous writes automatically. If a batch stops partway, report the IDs already created and run `glab mr note draft list` before retrying.
 
 ## Workflow
 
@@ -253,6 +266,8 @@ Russian section titles: `Проблемный участок кода`, `Что 
 
 ...
 ````
+
+The chat report uses this full structure. A GitLab draft uses the same text without **Проблемный участок кода** and without the citation; see GitLab draft reviews.
 
 ## Final Response
 
