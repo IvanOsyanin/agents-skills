@@ -34,6 +34,7 @@ If the base branch is not specified, infer it from local git context and state t
 Export exists only for a GitLab merge request on `gitlab.proback.ru`. Use locally authenticated `glab`. Never ask for a token in chat. Create pending drafts; never publish, submit, approve, or run `glab mr note draft publish` or `glab mr note create`.
 
 Choose by **the target the user asked to review**, not by the presence of a Git remote. Resolve the project URL and MR IID from the HTTPS MR link (`https://gitlab.proback.ru/<group>/<project>/-/merge_requests/<iid>`). Pass `-R` with that project URL.
+If the user asks to review a remote GitLab MR but does not provide its HTTPS MR link, ask for the link rather than inferring an MR from the current branch or remote. A local branch review, including the post-implementation review started by Orchestrator, is not a GitLab MR review and must not trigger the draft offer.
 
 | Situation | What to do |
 | --- | --- |
@@ -45,14 +46,14 @@ Choose by **the target the user asked to review**, not by the presence of a Git 
 
 Silence or a review request is not permission to create drafts. If the selection changes, show the inline/general split again. If the user later asks to export a local review, obtain the specific MR first and verify the findings against its current remote diff.
 
-Place an inline draft on the reviewed line: `--file <path> --line <n>` for the new side, `--file <path> --old-line <n>` for a removed line. Use a general draft when the finding is not about one diff line. Write each draft body to a temporary UTF-8 file outside the checkout and pass it on stdin. Do not start a line with `/`.
+Place an inline draft on the reviewed line: `--file <path> --line <n>` for the new side, `--file <path> --old-line <n>` for a removed line. Use a general draft when the finding is not about one diff line. Pass each body with `--message`/`-m`, quoting it as data for the active shell; do not write draft bodies to disk or use shell redirection. Do not start a line with `/`.
 
 The chat report keeps **Проблемный участок кода**. A GitLab draft omits that section and the code citation: GitLab already highlights the attached line. Keep the numbered severity header and the remaining sections. For a general draft, put `path:line` in the first sentence so the location is not lost.
 
 ```bash
-glab mr note draft create <iid> -R <project-url> --file <path> --line <n> < finding.md
-glab mr note draft create <iid> -R <project-url> --file <path> --old-line <n> < finding.md
-glab mr note draft create <iid> -R <project-url> < finding.md
+glab mr note draft create <iid> -R <project-url> --file <path> --line <n> --message "<body>"
+glab mr note draft create <iid> -R <project-url> --file <path> --old-line <n> --message "<body>"
+glab mr note draft create <iid> -R <project-url> --message "<body>"
 glab mr note draft list <iid> -R <project-url>
 ```
 
